@@ -43,7 +43,7 @@
   },
   "default_mode": {"gpu": "regular", "cpu": "regular"},
   "post_install": ["scripts/ddistro_post_install.py"],
-  "smoke": ["-c", "import torch, torchaudio, fastapi, uvicorn, TTS, xtts_api_server; from TTS.tts.models.xtts import Xtts"],
+  "smoke": ["scripts/ddistro_smoke.py"],
   "port": 8020,
   "health": "/openapi.json",
   "data": ["speakers"]

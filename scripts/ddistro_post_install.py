@@ -5,6 +5,7 @@ torch, adds the unversioned CUDA 13 library names some loaders look for, and cop
 voice sample when it is missing.
 """
 import glob
+import inspect
 import os
 import shutil
 import site
@@ -12,10 +13,13 @@ import site
 site_packages = site.getsitepackages()[0]
 
 # torch 2.6+ defaults torch.load to weights_only=True, which rejects the XTTS checkpoint in coqui-tts 0.24.
+# coqui-tts 0.25 loads through trainer.io, which already sets weights_only; passing it again is an error.
+from TTS.tts.models import xtts as xtts_module
+
 xtts_model = os.path.join(site_packages, "TTS", "tts", "models", "xtts.py")
 old = 'checkpoint = load_fsspec(model_path, map_location=torch.device("cpu"))["model"]'
 new = 'checkpoint = load_fsspec(model_path, map_location=torch.device("cpu"), weights_only=False)["model"]'
-if os.path.isfile(xtts_model):
+if os.path.isfile(xtts_model) and "weights_only" not in inspect.getsource(xtts_module.load_fsspec):
     with open(xtts_model, encoding="utf-8") as handle:
         source = handle.read()
     if old in source:
