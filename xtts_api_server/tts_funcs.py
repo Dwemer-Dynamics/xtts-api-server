@@ -21,7 +21,28 @@ import json
 import socket
 import io
 import wave
+import inspect
 import numpy as np
+
+# On RTX 50-series (compute capability 10+) GPUs the pinned torch's CUDA complex abs() fails while XTTS
+# builds a voice's mel spectrogram. real^2 + imag^2 is the same power spectrum without that kernel.
+def _patch_power_spectrogram_for_new_gpus():
+    if not torch.cuda.is_available() or torch.cuda.get_device_capability()[0] < 10:
+        return
+    original = torchaudio.functional.spectrogram
+    signature = inspect.signature(original)
+
+    def spectrogram(*args, **kwargs):
+        bound = signature.bind(*args, **kwargs)
+        if bound.arguments["power"] != 2.0 or not bound.arguments["waveform"].is_cuda:
+            return original(*args, **kwargs)
+        bound.arguments["power"] = None
+        complex_spec = original(*bound.args, **bound.kwargs)
+        return complex_spec.real.square() + complex_spec.imag.square()
+
+    torchaudio.functional.spectrogram = spectrogram
+
+_patch_power_spectrogram_for_new_gpus()
 
 # Class to check tts settings
 class InvalidSettingsError(Exception):
