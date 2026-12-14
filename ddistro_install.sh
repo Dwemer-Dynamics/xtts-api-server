@@ -10,7 +10,23 @@ echo "Chatterbox uses 8023 and Python PocketTTS uses 8024."
 echo ""
 
 cd /home/dwemer/xtts-api-server
-python3 -m venv /home/dwemer/python-tts
+
+fail() {
+    echo "[ERROR] $1"
+    echo "XTTS is not installed correctly. Press Enter to close."
+    read
+    exit 1
+}
+
+# The pinned packages and the python3.11 paths below need Python 3.11; Debian 13's python3 is 3.13.
+[ -x /usr/local/bin/ddistro_python311 ] || fail "Update DwemerDistro, then install XTTS again."
+PYTHON311="$(/usr/local/bin/ddistro_python311)" || fail "Python 3.11 could not be prepared."
+if [ -e /home/dwemer/python-tts/bin/python ] &&
+   [ "$(/home/dwemer/python-tts/bin/python -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null)" != "3.11" ]; then
+    echo "Rebuilding the XTTS environment with Python 3.11."
+    rm -rf /home/dwemer/python-tts
+fi
+"$PYTHON311" -m venv /home/dwemer/python-tts || fail "The XTTS Python environment could not be created."
 source /home/dwemer/python-tts/bin/activate
 
 
@@ -26,7 +42,7 @@ echo "This will take a while so please wait."
 read -p "Do you want to perform a clean install? (yes/no): " clean_install
 if [[ "$clean_install" =~ ^[Yy][Ee][Ss]$ || "$clean_install" =~ ^[Yy]$ ]]; then
     rm -fr /home/dwemer/python-tts/*
-	python3 -m venv /home/dwemer/python-tts
+	"$PYTHON311" -m venv /home/dwemer/python-tts || fail "The XTTS Python environment could not be created."
     source /home/dwemer/python-tts/bin/activate
 fi
 
@@ -101,6 +117,9 @@ else
     fi
 fi
 
+# pip failures above do not stop the script, so confirm the server can actually import.
+python -c 'import torch, torchaudio, TTS, fastapi, uvicorn, xtts_api_server' ||
+    fail "Required Python packages failed to install. Check the pip errors above."
 
 cp /home/dwemer/TheNarrator.wav speakers/TheNarrator.wav
 
