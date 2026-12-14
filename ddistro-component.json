@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "xtts",
+  "name": "Dwemer Distro XTTS",
+  "python": "3.11",
+  "venv": "/home/dwemer/python-tts",
+  "variants": {
+    "cu130": {"lock": "locks/cu130.txt"},
+    "cu128": {"lock": "locks/cu128.txt", "no_deps": true},
+    "cu118": {"lock": "locks/cu118.txt", "no_deps": true}
+  },
+  "apt": ["build-essential", "ffmpeg", "portaudio19-dev"],
+  "models": [
+    {
+      "url": "https://huggingface.co/coqui/XTTS-v2/resolve/6b5c4844e7dcd49d8c160fcd3c9a6e87de213fbe/model.pth",
+      "sha256": "6817f33ceb69480a4a665a91b61461f0aca6dd1397c0ba46ebffbe13c6f5fe80",
+      "size": 1863601630,
+      "dest": "xtts_models/v2.0.2/model.pth"
+    },
+    {
+      "url": "https://huggingface.co/coqui/XTTS-v2/resolve/6b5c4844e7dcd49d8c160fcd3c9a6e87de213fbe/config.json",
+      "sha256": "7187e9fb84193c2780769227ba07eeb1b74b474a52cd5f9d537964a566a8dc90",
+      "size": 4355,
+      "dest": "xtts_models/v2.0.2/config.json"
+    },
+    {
+      "url": "https://huggingface.co/coqui/XTTS-v2/resolve/6b5c4844e7dcd49d8c160fcd3c9a6e87de213fbe/vocab.json",
+      "sha256": "df6f3454c184d2d01c5461ac82087da2eacff6aaafc9fdf65b8264550d5cb779",
+      "size": 335171,
+      "dest": "xtts_models/v2.0.2/vocab.json"
+    },
+    {
+      "url": "https://huggingface.co/coqui/XTTS-v2/resolve/6c2b0d75eae4b7047358e3b6bd9325f857d43f77/speakers_xtts.pth",
+      "sha256": "f0f6137c19a4eab0cbbe4c99b5babacf68b1746e50da90807708c10e645b943b",
+      "size": 7754818,
+      "dest": "xtts_models/v2.0.2/speakers_xtts.pth"
+    }
+  ],
+  "modes": {
+    "regular": {"start": "start-regular.sh", "variants": ["cu130", "cu128", "cu118"]},
+    "lowvram": {"start": "start-lowvram.sh", "variants": ["cu130", "cu128", "cu118"]},
+    "deepspeed": {"start": "start-deepspeed.sh", "variants": ["cu130", "cu128", "cu118"]}
+  },
+  "default_mode": {"gpu": "regular", "cpu": "regular"},
+  "post_install": ["scripts/ddistro_post_install.py"],
+  "smoke": ["scripts/ddistro_smoke.py"],
+  "port": 8020,
+  "health": "/openapi.json",
+  "data": ["speakers"]
+}

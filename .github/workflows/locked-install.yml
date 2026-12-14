@@ -1,0 +1,31 @@
+# Checks that the uv lock files DwemerDistro installs from still resolve against their indexes.
+# XTTS has no CPU variant, so the full install and smoke test run on a GPU machine, not here.
+name: Locked install
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+jobs:
+  locked-resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv (the version DwemerDistro Core pins)
+        run: python3 -m pip install --quiet 'uv==0.13.15'
+      - name: Resolve every lock without installing
+        run: |
+          uv python install 3.11
+          for lock in locks/cu130.txt locks/cu128.txt locks/cu118.txt; do
+            name="$(basename "$lock" .txt)"
+            flags=()
+            if python3 -c "import json, sys; sys.exit(not json.load(open('ddistro-component.json'))['variants']['$name'].get('no_deps'))"; then
+              flags=(--no-deps)
+            fi
+            uv venv --quiet --python 3.11 "/tmp/check-$name"
+            uv pip install --dry-run --quiet --python "/tmp/check-$name/bin/python" --require-hashes --torch-backend "$name" "${flags[@]}" -r "$lock"
+          done
