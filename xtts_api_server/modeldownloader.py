@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import zipfile
 import requests
 
 import importlib.metadata as metadata  # Use importlib.metadata
@@ -17,17 +18,26 @@ def create_directory_if_not_exists(directory):
 
 def download_file(url, destination):
     response = requests.get(url, stream=True)
+    response.raise_for_status()
     total_size_in_bytes = int(response.headers.get('content-length', 0))
     block_size = 1024  # 1 Kibibyte
 
     progress_bar = tqdm(total=total_size_in_bytes, unit='iB', unit_scale=True)
 
-    with open(destination, 'wb') as file:
+    # Write to a temporary file so an interrupted download never leaves a truncated model behind.
+    partial = destination.with_name(destination.name + '.part')
+    written = 0
+    with open(partial, 'wb') as file:
         for data in response.iter_content(block_size):
             progress_bar.update(len(data))
             file.write(data)
+            written += len(data)
 
     progress_bar.close()
+    if total_size_in_bytes and written != total_size_in_bytes:
+        partial.unlink(missing_ok=True)
+        raise IOError(f"Incomplete download of {destination.name}: {written} of {total_size_in_bytes} bytes")
+    os.replace(partial, destination)
 
 def install_package(package_link):
     subprocess.check_call([sys.executable, "-m", "pip", "install", package_link])
@@ -137,6 +147,10 @@ def download_model(this_dir,model_version):
     # Download files if they don't exist
     for filename, url in files_to_download.items():
          destination = model_path / filename
+         # PyTorch checkpoints are zip archives; one that is not was cut short by an earlier download.
+         if filename.endswith('.pth') and destination.exists() and not zipfile.is_zipfile(destination):
+             print(f"[XTTS] {filename} is incomplete; downloading it again...")
+             destination.unlink()
          if not destination.exists():
              print(f"[XTTS] Downloading {filename}...")
              download_file(url, destination)
