@@ -23,8 +23,12 @@ if os.path.isfile(xtts_model) and "weights_only" not in inspect.getsource(xtts_m
     with open(xtts_model, encoding="utf-8") as handle:
         source = handle.read()
     if old in source:
-        with open(xtts_model, "w", encoding="utf-8") as handle:
+        # Venv files are hardlinks into uv's shared cache: write a new file and rename it over the old
+        # one, so the cached copy and other venvs keep the original.
+        replacement = xtts_model + ".ddistro-new"
+        with open(replacement, "w", encoding="utf-8") as handle:
             handle.write(source.replace(old, new))
+        os.replace(replacement, xtts_model)
         print("Patched coqui-tts to load the XTTS checkpoint with weights_only=False.")
 
 # The CUDA 13 wheels ship only versioned .so files.
