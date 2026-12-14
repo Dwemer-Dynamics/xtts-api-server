@@ -9,7 +9,7 @@
     "cu128": {"lock": "locks/cu128.txt", "no_deps": true},
     "cu118": {"lock": "locks/cu118.txt", "no_deps": true}
   },
-  "apt": ["build-essential", "portaudio19-dev"],
+  "apt": ["build-essential", "ffmpeg", "portaudio19-dev"],
   "models": [
     {
       "url": "https://huggingface.co/coqui/XTTS-v2/resolve/6b5c4844e7dcd49d8c160fcd3c9a6e87de213fbe/model.pth",
